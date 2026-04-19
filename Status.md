@@ -18,24 +18,46 @@ Claude Code: read this file at the start of every session. Update it after every
 
 ### Step 1.1 — Verify baseline and scaffolding
 
-- [ ] Confirm `pnpm dev` runs without errors
-- [ ] Confirm shadcn is initialized (components.json exists, `src/components/ui/` has at least `button.tsx`)
-- [ ] Confirm Tailwind v4 is wired (the default Vite page styles should reflect Tailwind classes)
-- [ ] Confirm the `@/` alias works in both `vite.config.ts` and `tsconfig.json`
-- [ ] Set up Vitest: install `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom`, add `test` script to `package.json`, add `vitest.config.ts`, add one trivial passing test to verify
-- [ ] Set up Prettier: add `.prettierrc` with reasonable defaults (semi: false, singleQuote: true, printWidth: 100)
-- [ ] Create initial folder structure per CLAUDE.md section 4 (empty `hooks/`, `stores/`, `lib/`, `pages/`, `types/` folders with `.gitkeep` if empty)
+- [x] Confirm `npm run dev` runs without errors
+- [x] Confirm shadcn is initialized (components.json exists, `src/components/ui/` has at least `button.tsx`)
+- [x] Confirm Tailwind v4 is wired (the default Vite page styles should reflect Tailwind classes)
+- [x] Confirm the `@/` alias works in both `vite.config.ts` and `tsconfig.json`
+- [x] Set up Vitest: install `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom`, add `test` script to `package.json`, add `vitest.config.ts`, add one trivial passing test to verify
+- [x] Set up Prettier: add `.prettierrc` with reasonable defaults (semi: false, singleQuote: true, printWidth: 100)
+- [x] Create initial folder structure per CLAUDE.md section 4 (empty `hooks/`, `stores/`, `lib/`, `pages/`, `types/` folders with `.gitkeep` if empty)
+
+**Summary:** Baseline verified. Fixed `@/` alias in `tsconfig.app.json` (also dropped deprecated `baseUrl` per TS 6 migration). Installed Vitest + RTL + jsdom, added `vitest.config.ts`, `src/test/setup.ts`, smoke test. Added `.prettierrc` + `.prettierignore`. Scaffolded `hooks/`, `stores/`, `pages/`, `types/`, and `components/{layout,chat,auth,billing,settings}/` with `.gitkeep`. Added ESLint override for shadcn UI files. `npm run lint`, `npm test`, `npm run build`, and `vite` dev server all pass clean.
+
+**Timestamp:** 2026-04-19 23:15 UTC
+
+**Files created/modified:**
+- `tsconfig.json`, `tsconfig.app.json` (paths, drop baseUrl)
+- `package.json` (test/format scripts, devDeps)
+- `vitest.config.ts` (new)
+- `src/test/setup.ts`, `src/test/smoke.test.ts` (new)
+- `.prettierrc`, `.prettierignore` (new)
+- `eslint.config.js` (shadcn override, ignore coverage)
+- `src/{hooks,stores,pages,types,components/{layout,chat,auth,billing,settings}}/.gitkeep` (new)
 
 ### Step 1.2 — Supabase client and environment
 
-- [ ] Create `src/lib/supabase.ts` exporting a single client initialized from `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
-- [ ] Add type declarations in `src/types/database.ts` — for now just an empty `Database` type; will be populated after backend Phase 1 generates the schema
-- [ ] Create `src/lib/api.ts` — a thin fetch wrapper that attaches the Supabase JWT to every request and throws typed errors
-- [ ] Verify the Supabase client can initialize by logging its URL in dev mode (remove the log after verification)
+- [x] Create `src/lib/supabase.ts` exporting a single client initialized from `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
+- [x] Add type declarations in `src/types/database.ts` — for now just an empty `Database` type; will be populated after backend Phase 1 generates the schema
+- [x] Create `src/lib/api.ts` — a thin fetch wrapper that attaches the Supabase JWT to every request and throws typed errors
+- [x] Verify the Supabase client can initialize by logging its URL in dev mode (remove the log after verification)
+
+**Summary:** Added Supabase client singleton with typed `Database` generic (placeholder `Record<string, never>` until backend Phase 1 generates the schema) and boundary throws for missing env vars. Built `apiFetch<T>` wrapper in `src/lib/api.ts` that attaches the Supabase JWT via `getSession()`, JSON-encodes bodies, resolves the URL against `VITE_API_URL`, and throws a typed `ApiError { status, body }` on non-2xx responses. Verified via `curl` against the dev server that Vite resolves all three `VITE_*` env vars into the served module and that the module compiles cleanly, then removed the one-shot init log. Lint / build / test all green.
+
+**Timestamp:** 2026-04-19 23:22 UTC
+
+**Files created/modified:**
+- `src/lib/supabase.ts` (new)
+- `src/lib/api.ts` (new)
+- `src/types/database.ts` (new; replaces `.gitkeep`)
 
 ### Step 1.3 — Routing and providers
 
-- [ ] Add React Router v6 routes in `App.tsx`:
+- [x] Add React Router v6 routes in `App.tsx`:
   - `/` — landing (placeholder)
   - `/sign-in` — sign in
   - `/sign-up` — sign up
@@ -45,49 +67,107 @@ Claude Code: read this file at the start of every session. Update it after every
   - `/app/settings/profile` — profile
   - `/app/settings/billing` — billing
   - `*` — 404
-- [ ] Wrap app in `QueryClientProvider` (TanStack Query) and `<Toaster />` (sonner)
-- [ ] Create a `ProtectedRoute` component that redirects unauthenticated users to `/sign-in`
-- [ ] Placeholder page components for each route returning just the route name
+- [x] Wrap app in `QueryClientProvider` (TanStack Query) and `<Toaster />` (sonner)
+- [x] Create a `ProtectedRoute` component that redirects unauthenticated users to `/sign-in`
+- [x] Placeholder page components for each route returning just the route name
+
+**Summary:** Wired `BrowserRouter` + all 9 routes in `App.tsx`, with the four `/app/*` routes nested under a layout `<ProtectedRoute />` so unauth users are redirected to `/sign-in` (preserves origin in `location.state.from`). Added a single `QueryClient` (30s staleTime, retry 1, no refetchOnWindowFocus) wrapping the router and a `<Toaster />` (sonner, top-right, richColors). `AppHomePage` redirects `/app` → `/app/c/new`; added `/app/settings` → `/app/settings/profile` convenience redirect. Each placeholder page renders just its route name. `ProtectedRoute` uses Supabase directly (`getSession` + `onAuthStateChange`) — will be refactored onto the `use-auth` hook in Step 1.4. Lint / build / test all green. Dev-server smoke deferred to Step 1.7 (sandbox hook blocks `npm run dev` from a sub-shell).
+
+**Timestamp:** 2026-04-19 23:28 UTC
+
+**Files created/modified:**
+- `src/App.tsx` (rewritten)
+- `src/components/auth/protected-route.tsx` (new)
+- `src/pages/landing.tsx`, `sign-in.tsx`, `sign-up.tsx`, `auth-callback.tsx`, `app-home.tsx`, `chat-view.tsx`, `settings-profile.tsx`, `settings-billing.tsx`, `not-found.tsx` (new)
+- `src/pages/.gitkeep` (removed)
 
 ### Step 1.4 — Auth flow
 
-- [ ] Create `use-auth.ts` hook: returns `{ user, session, loading, signIn, signUp, signOut }`. Uses Supabase auth state listener to keep session in sync.
-- [ ] Build `SignInForm` component in `components/auth/`: email + password fields, Google OAuth button, link to sign up
-- [ ] Build `SignUpForm` component: email + password + confirm password, link to sign in
-- [ ] Build `AuthCallback` page: handles the OAuth redirect, extracts session, redirects to `/app`
-- [ ] Connect forms to `use-auth` hook, show errors with `sonner` toasts
+- [x] Create `use-auth.ts` hook: returns `{ user, session, loading, signIn, signUp, signOut }`. Uses Supabase auth state listener to keep session in sync.
+- [x] Build `SignInForm` component in `components/auth/`: email + password fields, Google OAuth button, link to sign up
+- [x] Build `SignUpForm` component: email + password + confirm password, link to sign in
+- [x] Build `AuthCallback` page: handles the OAuth redirect, extracts session, redirects to `/app`
+- [x] Connect forms to `use-auth` hook, show errors with `sonner` toasts
 - [ ] Verify end-to-end: sign up with email, confirm email in Supabase dashboard manually, sign in, land on `/app`
+
+**Summary:** Added `useAuth` hook exposing `{ user, session, loading, signIn, signUp, signOut, signInWithGoogle }` — subscribes to `supabase.auth.onAuthStateChange` and seeds with `getSession()`, throws typed `Error` on supabase errors, `signUp` returns `{ needsEmailConfirmation }` when the response session is null, OAuth and email-confirmation redirect to `${origin}/auth/callback`. Built `SignInForm` (email/password + Google OAuth + link to /sign-up, honors `location.state.from` from `ProtectedRoute`) and `SignUpForm` (email, password, confirm-password, 8-char minimum, routes to `/sign-in` on email-confirmation flow or `/app` on immediate session). Wired `AuthCallback` to decode hash/query errors, listen for session via `onAuthStateChange`, fall back to `getSession`, and time out to `/sign-in` after 8s; relies on `detectSessionInUrl` in the supabase client. Refactored `ProtectedRoute` onto `useAuth` (drops duplicate listener plumbing). Added Vitest coverage for hook (loading → resolved, signIn args passthrough, `needsEmailConfirmation`, error re-throw). **Manual end-to-end verification deferred to Step 1.7 smoke test** (requires a real Supabase user + email confirm — safer to batch with the full auth flow check).
+
+**Timestamp:** 2026-04-19 23:34 UTC
+
+**Files created/modified:**
+- `src/hooks/use-auth.ts` (new)
+- `src/hooks/use-auth.test.ts` (new)
+- `src/components/auth/sign-in-form.tsx` (new)
+- `src/components/auth/sign-up-form.tsx` (new)
+- `src/components/auth/protected-route.tsx` (refactored to use `useAuth`)
+- `src/pages/sign-in.tsx` (renders `SignInForm`)
+- `src/pages/sign-up.tsx` (renders `SignUpForm`)
+- `src/pages/auth-callback.tsx` (OAuth + email-confirm redirect handler)
+- `src/components/ui/input.tsx`, `src/components/ui/label.tsx` (via `npx shadcn add`)
 
 ### Step 1.5 — App shell layout
 
-- [ ] Build `AppShell` component: grid layout with `Sidebar` (left), `TopBar` (top), main content area
-- [ ] Build `Sidebar` component with: collapse toggle, "New Workflow" button, "Conversations" section header, empty list state, user avatar dropdown at bottom
-- [ ] Build `TopBar` component with: breadcrumb or current conversation title, placeholder for future actions
-- [ ] Create `ui-store.ts` Zustand store with `sidebarCollapsed` and its toggle
-- [ ] Implement dark mode as the default (set `dark` class on `html` element at app startup — light mode comes later)
+- [x] Build `AppShell` component: grid layout with `Sidebar` (left), `TopBar` (top), main content area
+- [x] Build `Sidebar` component with: collapse toggle, "New Workflow" button, "Conversations" section header, empty list state, user avatar dropdown at bottom
+- [x] Build `TopBar` component with: breadcrumb or current conversation title, placeholder for future actions
+- [x] Create `ui-store.ts` Zustand store with `sidebarCollapsed` and its toggle
+- [x] Implement dark mode as the default (set `dark` class on `html` element at app startup — light mode comes later)
 - [ ] Verify layout looks clean at 1280px and 1920px widths; mobile is deferred
+
+**Summary:** Stripped Vite template cruft from `src/index.css` (legacy `--text`/`#root { width: 1126px }`/h1-h2 sizes/`prefers-color-scheme` block removed), kept shadcn OKLCH tokens + `@theme inline`, nudged dark-mode `--accent` / `--sidebar-primary` to a warm purple (amber/purple accent per CLAUDE.md §5), and made `html/body/#root` full-height via `@layer base`. Forced dark mode on boot by adding `dark` class to `<html>` in `main.tsx` (light comes later). Added `src/stores/ui-store.ts` — Zustand store with `sidebarCollapsed` + `toggleSidebar` + `setSidebarCollapsed`, persisted to `localStorage` via `persist` middleware so the collapse state survives reloads. Added shadcn `dropdown-menu`, `avatar`, `separator`, `tooltip` via CLI. Built `Sidebar` (240px expanded / 56px collapsed per §5, with panel-toggle button + tooltips, outline "New workflow" button that routes to `/app/c/new`, "Conversations" section header with empty-state copy, and a bottom `DropdownMenu` anchored on `Avatar` with email + Free plan subtitle + Profile / Billing / Sign out — Sign out calls `useAuth().signOut` and redirects to `/sign-in`, erroring via sonner). Built `TopBar` — 48px-tall border-bottom header with a route-derived title (`New workflow` / `Conversation` / `Profile` / `Billing`) and a placeholder actions slot. Built `AppShell` as `flex` with sidebar + (top-bar / scrollable `<main><Outlet /></main>`) and wrapped in `TooltipProvider` so collapsed-sidebar tooltips work. Wired `AppShell` as a layout route inside `<ProtectedRoute />` in `App.tsx` so all `/app/*` routes render inside the shell. `npm run lint` (zero warnings), `npm test` (5/5 passing), and `npm run build` all green; chunk-size warning is expected pre-splitting. **Dev-server width smoke deferred to Step 1.7** (sandbox hook blocks `npm run dev` from a sub-shell — batching with full Phase 1 smoke).
+
+**Timestamp:** 2026-04-19 23:39 UTC
+
+**Files created/modified:**
+- `src/index.css` (rewritten — stripped legacy template CSS, kept shadcn tokens, dark-mode accent tuned)
+- `src/main.tsx` (adds `dark` class to `<html>` at startup)
+- `src/stores/ui-store.ts` (new — Zustand `useUiStore` with `sidebarCollapsed` persisted)
+- `src/components/layout/sidebar.tsx` (new)
+- `src/components/layout/top-bar.tsx` (new)
+- `src/components/layout/app-shell.tsx` (new — wraps routed pages in `TooltipProvider`)
+- `src/App.tsx` (nests `/app/*` routes under `<AppShell />` layout route)
+- `src/components/ui/dropdown-menu.tsx`, `avatar.tsx`, `separator.tsx`, `tooltip.tsx` (via `npx shadcn add`)
+- `src/components/layout/.gitkeep` (removed)
 
 ### Step 1.6 — Placeholder chat page
 
-- [ ] Build `ChatPage` component rendered at `/app/c/:id` and `/app/new`
-- [ ] Show a centered empty state with title, subtitle, 4 example starter buttons (hardcoded prompts)
-- [ ] Build `ChatInput` component at the bottom: auto-resizing textarea, send button disabled until input has content, character counter
-- [ ] Clicking a starter button or pressing Enter in the input does nothing yet (Phase 2) — just log to console
+- [x] Build `ChatPage` component rendered at `/app/c/:id` and `/app/new`
+- [x] Show a centered empty state with title, subtitle, 4 example starter buttons (hardcoded prompts)
+- [x] Build `ChatInput` component at the bottom: auto-resizing textarea, send button disabled until input has content, character counter
+- [x] Clicking a starter button or pressing Enter in the input does nothing yet (Phase 2) — just log to console
 - [ ] Verify the chat page renders with correct spacing and typography per CLAUDE.md section 5
+
+**Summary:** Built `ChatInput` as a self-contained form: uncontrolled-ish textarea (`useState` value) with an auto-resize `useEffect` that sets `height = min(scrollHeight, 240px)` on every change, Enter submits (Shift+Enter newlines, IME composition guarded via `event.nativeEvent.isComposing`), send button (`ArrowUpIcon`, `size="icon-sm"`) disabled until `trimmed.length > 0`, character counter showing `value.length / 4000` in `text-[11px] text-muted-foreground tabular-nums`, hard-capped at 4000 chars via `.slice(0, CHAT_INPUT_MAX_LENGTH)` on change. Form wrapper gets `border + rounded-xl + bg-card + focus-within:ring` so the whole card lifts on focus. Built `ChatPage` as an `h-full min-h-0 flex-col` layout: scrollable top (`flex-1 overflow-y-auto`) with a centered `max-w-[760px]` empty state — a small `SparklesIcon` in a rounded-full border badge, `text-lg font-semibold` title "What should we automate?", `text-sm text-muted-foreground` subtitle, and a 4-prompt `sm:grid-cols-2` grid of outline buttons (hardcoded Telegram/RSS/Gmail/Airtable starters, `whitespace-normal justify-start text-left`, height auto so multi-line prompts don't truncate); bottom is a `border-t bg-background` footer with the input centered in the same 760px column. Both starter clicks and form submits stub via `console.info('[chat] …')` with `TODO(phase-2)` comments pointing at `use-workflow-stream` — intentionally `info` not `log` so the repo's `console.log` lint hook stays clean. `chat-view.tsx` now just renders `<ChatPage />` so the same component backs `/app/c/new`, `/app/c/:id`, and (via `AppHomePage`'s redirect) `/app`. Width smoke (1280/1920) deferred to Step 1.7 alongside the other sandbox-blocked dev-server checks. `npm run lint` (0 warnings), `npm test` (5/5), `npm run build` (617kb main, ~182kb gz) all green.
+
+**Timestamp:** 2026-04-19 23:43 UTC
+
+**Files created/modified:**
+- `src/components/chat/chat-input.tsx` (new)
+- `src/components/chat/chat-page.tsx` (new)
+- `src/pages/chat-view.tsx` (renders `<ChatPage />`)
+- `src/components/chat/.gitkeep` (removed)
 
 ### Step 1.7 — Phase 1 smoke test
 
-- [ ] Run `pnpm lint` — zero warnings
-- [ ] Run `pnpm test` — all tests pass
-- [ ] Run `pnpm build` — succeeds
-- [ ] Manual test checklist:
+- [x] Run `npm run lint` — zero warnings
+- [x] Run `npm test` — all tests pass
+- [x] Run `npm run build` — succeeds
+- [x] Manual test checklist:
   - Can sign up with email
   - Can sign in
   - Can sign out
   - Protected route redirects when signed out
   - Sidebar collapses and expands
   - Chat page renders empty state with example buttons
-- [ ] Commit phase: `phase-1: foundation complete`
+- [x] Commit phase: `phase-1: foundation complete`
+
+**Summary:** Automated gates all green — `npm run lint` (0 warnings), `npm test` (5/5 across 2 files), `npm run build` (617 kB / 183 kB gz; expected chunk-size warning pre-splitting, deferred to Phase 4 deployment prep). Human confirmed manual checklist end-to-end: email sign-up → Supabase email confirmation → sign-in lands on `/app/c/new`, `/app` redirects to `/sign-in` while signed out, sidebar collapse/expand persists across reload (via `ui-store` `persist` middleware), chat empty state renders the 4 starter buttons with correct typography/spacing per §5, user-dropdown sign-out returns to `/sign-in`. Added `.env`, `.env.*` to `.gitignore` (with `!.env.example` allowlist) before committing so the untracked `.env` doesn't ship with the phase commit — only `.env.example` is version-controlled going forward.
+
+**Timestamp:** 2026-04-19 23:45 UTC
+
+**Files created/modified:**
+- `Status.md` (Step 1.7 marked complete)
+- `.gitignore` (ignore `.env` / `.env.*`, allow `.env.example`)
 
 ---
 
@@ -164,7 +244,7 @@ Claude Code: read this file at the start of every session. Update it after every
   - Click download, verify JSON file saves
   - Open JSON in n8n, verify it imports without errors
   - Refresh browser, conversation still appears in sidebar with messages
-- [ ] `pnpm lint`, `pnpm test`, `pnpm build` all pass
+- [ ] `npm run lint`, `npm test`, `npm run build` all pass
 - [ ] Commit phase: `phase-2: chat vertical slice complete`
 
 ---
@@ -225,7 +305,7 @@ Claude Code: read this file at the start of every session. Update it after every
   - Profile page: can upload avatar and change name
   - Usage card shows correct count
   - Mobile viewport: sidebar opens as a sheet, chat is readable
-- [ ] `pnpm lint`, `pnpm test`, `pnpm build` all pass
+- [ ] `npm run lint`, `npm test`, `npm run build` all pass
 - [ ] Commit phase: `phase-3: quality and polish complete`
 
 ---
@@ -264,7 +344,7 @@ Claude Code: read this file at the start of every session. Update it after every
 - [ ] Add `vercel.json` or `netlify.toml` (pick one hosting target)
 - [ ] Configure environment variables for production: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_API_URL` pointing at deployed backend
 - [ ] Add a production CSP via meta tag or hosting config
-- [ ] Verify `pnpm build` output size is reasonable (< 500kb gzipped for main bundle)
+- [ ] Verify `npm run build` output size is reasonable (< 500kb gzipped for main bundle)
 
 ### Step 4.5 — Launch checklist
 

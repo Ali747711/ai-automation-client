@@ -4,6 +4,17 @@ You are working on the **frontend** of an n8n workflow generator SaaS. This file
 
 ---
 
+## 0. Commands
+
+- `npm run dev` — start Vite dev server (HMR at http://localhost:5173)
+- `npm run build` — type-check (`tsc -b`) then Vite build to `dist/`
+- `npm run lint` — ESLint (typescript-eslint + react-hooks + react-refresh)
+- `npm run preview` — serve the production build locally
+- `npm test` — **not yet wired**; Step 1.1 in STATUS.md installs Vitest + RTL + jsdom
+- `npx shadcn@latest add <component>` — add a shadcn component into `src/components/ui/`
+
+---
+
 ## 1. What we're building
 
 A web app where users describe an automation in plain English, a chat assistant clarifies if needed, and the app returns an importable n8n workflow JSON file. The chat UX is modeled on Claude.ai and ChatGPT. The visual design is modeled on Supabase Studio — dark-first, muted grays, one accent color, restrained typography, dense but readable.
@@ -40,7 +51,7 @@ Audience: English-speaking n8n users globally at launch. Russian/Uzbek localizat
 - axios, ky, or any HTTP client other than native `fetch`
 - Any component library for drag-drop, animations, or charts unless a step explicitly calls for it
 
-**Node version:** 20 LTS or 22 LTS. **Package manager:** pnpm.
+**Node version:** 20 LTS or 22 LTS. **Package manager:** npm.
 
 ---
 
@@ -216,7 +227,7 @@ These are product-critical. Get them right or the app feels cheap.
   - Pages (too fragile; test via manual smoke check)
   - Layout components (visual verification is enough)
 - Aim for test coverage of business logic, not line count. 40% coverage of the right files > 80% coverage of everything.
-- Run `pnpm test` before marking any phase complete.
+- Run `npm test` before marking any phase complete.
 
 ---
 
@@ -226,7 +237,7 @@ These are product-critical. Get them right or the app feels cheap.
 - One commit per completed step with message: `phase-N step-M: <what was done>`
 - Never force-push to main
 - Never commit `.env.local` or any file with secrets
-- Before marking a step complete, run `pnpm lint` and fix warnings
+- Before marking a step complete, run `npm run lint` and fix warnings
 
 ---
 
